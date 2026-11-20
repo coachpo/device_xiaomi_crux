@@ -6,12 +6,13 @@ This target ports the PixelExperience Plus Android 13 **Cepheus** implementation
 to **Crux (Xiaomi Mi 9 Pro 5G)**. The shared SM8150 architecture is the reason to
 reuse the donor tree. Shared code and recorded compatibility donors remain valid
 inputs; Crux-specific device selection and hardware configuration are maintained
-explicitly. All three repositories use `thirteen-plus` as their sole working
-branch.
+explicitly. The device and vendor repositories are maintained on `thirteen-plus`
+and the kernel on `thirteen`; builds use the commits pinned in the Actions
+checkout's source manifest.
 
-The baseline has host-side source and regression checks. A complete ROM build
-and a test device were not available for this revision, so the table below
-describes source integration, not a list of hardware certified to work.
+The table below describes source integration, not a list of hardware
+certified to work. Build and device acceptance are recorded per build in the
+workspace index.
 
 ## Source contracts
 
@@ -19,8 +20,8 @@ describes source integration, not a list of hardware certified to work.
 | --- | --- |
 | Product | `aosp_crux`, `PRODUCT_DEVICE=crux`, `Mi9 Pro 5G` identity. No EEA product suffix is invented. |
 | Platform | SM8150-AC / Snapdragon 855 Plus; minimum 8 GiB RAM profile; battery statistics use the specified 4000 mAh typical capacity. |
-| Kernel | `kernel/xiaomi/crux`, `crux_defconfig`, `Image-dtb`, Crux DTBO; one Crux Kconfig declaration and 4+3+1 CPU masks. `/proc/config.gz` reflects the actual build configuration. |
-| Storage | Non-A/B, separate recovery, static system/vendor partitions. The Crux DT overlay selects the packaged first-stage fstab. No dynamic partition conversion or fixed-capacity userdata image is included. |
+| Kernel | `kernel/xiaomi/crux-pe-cepheus`, `crux_defconfig`, `Image-dtb`, Crux DTBO; one Crux Kconfig declaration and 4+3+1 CPU masks. `/proc/config.gz` reflects the actual build configuration. |
+| Storage | Non-A/B with a separate recovery image. Static system/vendor images are installed to the dedicated PE volumes `pesystem` and `pevendor`; data and metadata use `peuserdata` and `pemetadata`. `androidboot.fstab_suffix=crux_uboot` selects `rootdir/etc/fstab.crux_uboot`; the native guard keeps the original partitions read-only. No dynamic partition conversion or fixed-capacity userdata image is included. |
 | Radio | External SDX50 loader and its dependencies supplied by a pinned Crux dump; either SIM can be the primary NR data SIM. Framework declares NSA support and no SA support; default network modes include NR. |
 | Sensors | 41 pinned Crux registry JSONs with the `CRUX` platform selector; compatible donor HAL/DSP-facing libraries retained. |
 | Fingerprint / touch | Goodix wrapper, actual Xiaomi touch ioctl, FTS double-tap control, and PE pressed-layer marker connected to the kernel's MI HBM path. |
@@ -60,9 +61,8 @@ From the Android source root containing the three repositories:
 ```sh
 python3 -B device/xiaomi/crux/update-sha1sums.py --check
 python3 -B -m unittest discover -s device/xiaomi/crux/tests -v
-python3 -B kernel/xiaomi/crux/tools/testing/selftests/kconfig/crux_config_test.py
-python3 -B kernel/xiaomi/crux/tools/testing/selftests/cpufreq/crux_input_boost_test.py
-python3 -B kernel/xiaomi/crux/tools/testing/selftests/drivers/gpu/crux_fod_test.py
+python3 -B kernel/xiaomi/crux-pe-cepheus/tools/testing/selftests/filesystems/fscrypt_private_v2_policy/run_host_equality.py \
+  --kernel-root kernel/xiaomi/crux-pe-cepheus --results /path/to/new-evidence
 ```
 
 The checks use the actual product/board makefiles, the kernel's Kconfig and

@@ -101,9 +101,8 @@ compiled HAL/driver test harnesses:
 ```sh
 python3 -B -m unittest discover -s device/xiaomi/crux/tests -v
 python3 -B device/xiaomi/crux/tests/test_product_contract.py --dump-contracts
-python3 -B kernel/xiaomi/crux-pe-cepheus/tools/testing/selftests/drivers/gpu/crux_fod_test.py
-python3 -B kernel/xiaomi/crux-pe-cepheus/tools/testing/selftests/kconfig/crux_config_test.py
-python3 -B kernel/xiaomi/crux-pe-cepheus/tools/testing/selftests/cpufreq/crux_input_boost_test.py
+python3 -B kernel/xiaomi/crux-pe-cepheus/tools/testing/selftests/filesystems/fscrypt_private_v2_policy/run_host_equality.py \
+  --kernel-root kernel/xiaomi/crux-pe-cepheus --results /path/to/new-evidence
 ```
 
 These checks cover local contracts and failure paths. Before distributing a ROM,
