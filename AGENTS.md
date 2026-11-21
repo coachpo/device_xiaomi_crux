@@ -10,17 +10,17 @@
   Cepheus upstream is the immutable reference `f4048f154b512cf9a8b38579956834514af9626e`.
   Preserve accepted Image/symbol pairing and later functional candidate changes.
 - U-Boot source and cache/FIT installation belong to the Mac workspace
-  `u-boot-port/`, not this device checkout. Development ROM and PE Recovery
+  `crux-uboot/` and `crux-pe13-distributed/local/`, not this device checkout. Development ROM and PE Recovery
   load through the maintained U-Boot menu. Every debug kernel handoff must
   arm and check the watchdog; use the
-  [workspace watchdog guide](/mnt/mac/Users/qingli/Documents/project/crux/u-boot-port/notes/KERNEL-DEBUG-WATCHDOG.md).
+  [workspace watchdog guide](</mnt/mac/Users/qingli/Documents/obsidian-notes/Notes/Crux/Crux 内核调试 watchdog 流程.md>).
 - For the two build paths and their evidence, see the
-  [workspace index](/mnt/mac/Users/qingli/Documents/project/crux/docs/README.md).
+  [workspace notes](</mnt/mac/Users/qingli/Documents/obsidian-notes/Notes/Crux/Crux 00 总览.md>).
   This checkout is the local (B) source; GitHub Actions (A) builds the commits
   pinned in its source manifest, and both package the same signed TWRP ZIP.
   Do not upload local ROM output to GitHub Release. Pair the PE
   Recovery image/FIT with the actual build; the
-  [retained components](/mnt/mac/Users/qingli/Documents/project/crux/docs/pe13-retained-components-2026-11-05.md#pe-recovery)
+  [retained components](</mnt/mac/Users/qingli/Documents/obsidian-notes/Notes/Crux/Crux 组件身份与保留件.md>)
   distinguish host verification, FIT readback and Recovery boot.
 
 ## PE and MIUI storage separation
@@ -75,7 +75,7 @@
 
 ## Verification entry points
 
-Follow the [OrbStack build and install guide](/mnt/mac/Users/qingli/Documents/project/crux/docs/pe13-local-build-notes.md).
+Follow the [local build and install guide](/mnt/mac/Users/qingli/Documents/project/crux/crux-pe13-distributed/local/README.md).
 Run from the PE13 root with no other Soong/Ninja build active, using a
 dedicated Dev `OUT_DIR` and `lunch aosp_crux-userdebug`. Do not reuse retained
 acceptance outputs.
