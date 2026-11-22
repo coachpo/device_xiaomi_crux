@@ -52,4 +52,9 @@
 
     <!-- Location on the screen of the center of the fingerprint sensor. -->
     <dimen name="physical_fingerprint_sensor_center_screen_location_y">2006.5px</dimen>
+
+    <!-- Goodix reports a finger down as vendor acquired code 22. While the
+         screen is off or dozing, this code wakes the display and starts UDFPS
+         illumination, so a press unlocks without the power button. -->
+    <integer name="config_udfps_vendor_code">22</integer>
 </resources>
