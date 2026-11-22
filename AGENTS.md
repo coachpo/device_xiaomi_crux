@@ -3,9 +3,9 @@
 ## Source and build ownership
 
 - This checkout owns the PE13 device configuration. The PE13 tree is
-  `/home/qingli/crux-pe13-offline-2026-09-25/pe13` in OrbStack `cruxbuild`.
+  `~/crux-pe13-offline-2026-09-25/pe13` (the build user's home) in OrbStack `cruxbuild`.
   `BoardConfig.mk` selects `kernel/xiaomi/crux-pe-cepheus`, whose maintained
-  checkout is `/home/qingli/crux-kernel-cepheus` on branch `thirteen`. The
+  checkout is `~/crux-kernel-cepheus` on branch `thirteen`. The
   maintained remote is `coachpo/kernel_xiaomi_crux`, branch `thirteen`. Official
   Cepheus upstream is the immutable reference `f4048f154b512cf9a8b38579956834514af9626e`.
   Preserve accepted Image/symbol pairing and later functional candidate changes.
@@ -13,14 +13,14 @@
   `crux-uboot/` and `crux-pe13-distributed/local/`, not this device checkout. Development ROM and PE Recovery
   load through the maintained U-Boot menu. Every debug kernel handoff must
   arm and check the watchdog; use the
-  [workspace watchdog guide](</mnt/mac/Users/qingli/Documents/obsidian-notes/Notes/Crux/Crux 内核调试 watchdog 流程.md>).
+  workspace watchdog guide (the Obsidian Crux note **Crux 内核调试 watchdog 流程**).
 - For the two build paths and their evidence, see the
-  [workspace notes](</mnt/mac/Users/qingli/Documents/obsidian-notes/Notes/Crux/Crux 00 总览.md>).
+  workspace notes (the Obsidian Crux note **Crux 00 总览**).
   This checkout is the local (B) source; GitHub Actions (A) builds the commits
   pinned in its source manifest, and both package the same signed TWRP ZIP.
   Do not upload local ROM output to GitHub Release. Pair the PE
   Recovery image/FIT with the actual build; the
-  [retained components](</mnt/mac/Users/qingli/Documents/obsidian-notes/Notes/Crux/Crux 组件身份与保留件.md>)
+  retained components (the Obsidian Crux note **Crux 组件身份与保留件**)
   distinguish host verification, FIT readback and Recovery boot.
 
 ## PE and MIUI storage separation
@@ -75,7 +75,7 @@
 
 ## Verification entry points
 
-Follow the [local build and install guide](/mnt/mac/Users/qingli/Documents/project/crux/crux-pe13-distributed/local/README.md).
+Follow the local build and install guide, `crux-pe13-distributed/local/README.md` in the Crux workspace.
 Run from the PE13 root with no other Soong/Ninja build active, using a
 dedicated Dev `OUT_DIR` and `lunch aosp_crux-userdebug`. Do not reuse retained
 acceptance outputs.
