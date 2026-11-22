@@ -20,8 +20,9 @@
 <!-- These resources are around just to allow their values to be customized
      for different hardware and product builds. -->
 <resources>
-    <!-- Color of the UDFPS pressed view -->
-    <color name="config_udfpsColor">#00ff00</color>
+    <!-- Color of the UDFPS pressed view. Stock MIUI lights the sensor with a
+         white halo; its green halo is only for health-app authentication. -->
+    <color name="config_udfpsColor">#ffffff</color>
 
     <!-- HBM type of UDFPS overlay.
             0 - GLOBAL HBM
