@@ -35,9 +35,11 @@ PRODUCT_BRAND := Xiaomi
 PRODUCT_MODEL := Mi9 Pro 5G
 PRODUCT_MANUFACTURER := Xiaomi
 
-# Recovery
+# Stock ABL boots the ROM from the official boot partition. Standalone TWRP
+# in recovery installs the non-A/B OTA. Do not ship the vendor Recovery updater:
+# it would replace TWRP on first boot.
 TARGET_USES_AOSP_RECOVERY := true
 
-# Crux has multiple storage capacities. The installer formats the actual PE
+# Crux has multiple storage capacities. TWRP formats the actual
 # userdata partition, so no fixed-size donor userdata image is built.
 PRODUCT_BUILD_USERDATA_IMAGE := false

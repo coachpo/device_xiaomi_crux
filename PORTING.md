@@ -21,7 +21,7 @@ workspace index.
 | Product | `aosp_crux`, `PRODUCT_DEVICE=crux`, `Mi9 Pro 5G` identity. No EEA product suffix is invented. |
 | Platform | SM8150-AC / Snapdragon 855 Plus; minimum 8 GiB RAM profile; battery statistics use the specified 4000 mAh typical capacity. |
 | Kernel | `kernel/xiaomi/crux-pe-cepheus`, `crux_defconfig`, `Image-dtb`, Crux DTBO; one Crux Kconfig declaration and 4+3+1 CPU masks. `/proc/config.gz` reflects the actual build configuration. |
-| Storage | Non-A/B with a separate recovery image. Static system/vendor images are installed to the dedicated PE volumes `pesystem` and `pevendor`; data and metadata use `peuserdata` and `pemetadata`. `androidboot.fstab_suffix=crux_uboot` selects `rootdir/etc/fstab.crux_uboot`; the native guard keeps the original partitions read-only. `aosp_pe_crux` instead uses the official `system`, `vendor`, `userdata` and `metadata` through `rootdir/etc/fstab.qcom`, and the guard stays inactive. No dynamic partition conversion or fixed-capacity userdata image is included. |
+| Storage | Stock ABL and the official non-A/B partition table. `rootdir/etc/fstab.qcom` mounts `system`, `vendor`, `userdata` and `metadata`; a standalone TWRP occupies `recovery`. The full OTA updates system/vendor/boot/dtbo/vbmeta with no partition conversion or fixed-capacity userdata image. |
 | Radio | External SDX50 loader and its dependencies supplied by a pinned Crux dump; either SIM can be the primary NR data SIM. Framework declares NSA support and no SA support; default network modes include NR. |
 | Sensors | 41 pinned Crux registry JSONs with the `CRUX` platform selector; compatible donor HAL/DSP-facing libraries retained. |
 | Fingerprint / touch | Goodix wrapper, actual Xiaomi touch ioctl, FTS double-tap control, and PE pressed-layer marker connected to the kernel's MI HBM path. |
@@ -77,7 +77,7 @@ Linux. Retain the exact revision manifest, any local patches and the built
 images for each test build.
 
 Before a device test, establish the complete build's VINTF and SELinux results,
-ELF dependencies, generated boot/DTBO contents and the installer's partition
+ELF dependencies, generated boot/DTBO contents and the OTA's partition
 write list.
 With a recovered test device, collect `logcat -b all`, kernel/pstore logs and
 tombstones together with the build records.

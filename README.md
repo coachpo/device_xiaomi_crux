@@ -6,9 +6,8 @@ blobs are retained intentionally; product identity, hardware-specific inputs and
 kernel interfaces target **Crux**. Device and vendor use `thirteen-plus`; the
 maintained Cepheus-derived Crux kernel uses `thirteen`.
 
-Two products share this tree: `aosp_crux` boots through the U-Boot development
-installation on the PE partitions, and `aosp_pe_crux` is booted by stock ABL from
-the official partitions. See [PORTING.md](PORTING.md) for the port references.
+The only product, `aosp_crux`, uses stock ABL and the official partition table.
+See [PORTING.md](PORTING.md) for the port references.
 
 ## Source layout
 
@@ -26,28 +25,16 @@ recovery, and non-A/B static system/vendor partitions. The kernel builds
 No fixed-size userdata image is generated: Crux has multiple storage capacities,
 and recovery formats the actual partition on the device.
 
-`aosp_crux` loads through the U-Boot development menu and uses `pesystem`,
-`pevendor`, `peuserdata` and `pemetadata`. The canonical `fstab.crux_uboot`
-supplies its ramdisk/vendor aliases and the Recovery root alias, with the
-`crux_uboot` suffix; early development ADB is packaged only for `userdebug` and
-`eng`. Installed modem, DSP, Bluetooth firmware and persist keep their existing
-contracts. Recovery and cache keep the 64 MiB/256 MiB development limits, and
-the system/vendor image limits are 3.5 GiB/1.5 GiB. The ROM never carries the
-vendor Recovery updater: the physical Recovery partition holds the U-Boot
-Recovery container.
+Stock ABL loads `boot.img` from `boot`, with the Crux overlay in `dtbo`.
+`rootdir/etc/fstab.qcom` mounts the official Android partitions and preserves
+the existing firmware and persist mappings. Recovery and cache use 128 MiB
+and 384 MiB; system and vendor use 4.5 GiB and 2 GiB. Standalone TWRP owns
+`recovery`, so the ROM does not ship a vendor Recovery updater.
 
-`aosp_pe_crux` inherits `aosp_crux` on the official partitions. Stock ABL loads
-its `boot.img` from `boot` and applies the Crux overlay from the kernel's
-`dtbo.img` in `dtbo`. `rootdir/etc/fstab.qcom` mounts `system`, `vendor`,
-`metadata` and `userdata` and gives Recovery `boot`, `recovery`, `misc` and
-`cache`. The product carries no `fstab.crux_uboot` (that name starts the native
-storage guard, which waits for `pe*` partitions), no U-Boot development command
-line and no early development ADB. Recovery and cache use the official
-128 MiB/384 MiB, system and vendor 4.5 GiB/2 GiB. A standalone TWRP occupies
-`recovery`, so this ROM never carries the vendor Recovery updater either. Its
-non-A/B OTA package asserts `ro.product.device=crux`, writes `system`, `vendor`
-and `boot`, and through `releasetools.py` also `dtbo` and `vbmeta`; it never
-carries firmware.
+The full non-A/B OTA asserts that the device is `crux` and writes only
+`system`, `vendor`, `boot`, `dtbo` and `vbmeta`. It does not format Data or
+write `recovery` or firmware. On userdebug, USB debugging is off by default
+and uses the standard RSA authorization when enabled.
 
 ## Dependencies and build
 
@@ -69,15 +56,11 @@ three repositories:
 ```sh
 source build/envsetup.sh
 lunch aosp_crux-userdebug
-m bootimage recoveryimage systemimage vendorimage
+m otapackage
 ```
 
-`aosp_crux-user` and `aosp_crux-eng` are also declared. The images are U-Boot
-menu inputs; they are packaged and installed outside this tree.
-
-For the stock-ABL product, `lunch aosp_pe_crux-userdebug` (or `-user`, `-eng`)
-and `m otapackage` build its target-files and the OTA package. Record the
-selected lunch target, the platform manifest and exact revisions:
+`aosp_crux-user` and `aosp_crux-eng` are also declared. `m otapackage` builds
+target-files and the standard OTA. Record the platform manifest and revisions:
 
 ```sh
 repo manifest -r -o crux-build-manifest.xml
@@ -124,7 +107,7 @@ python3 -B kernel/xiaomi/crux-pe-cepheus/tools/testing/selftests/filesystems/fsc
 
 These checks cover local contracts and failure paths. Before distributing a ROM,
 also build the complete target, run its VINTF/SELinux/ELF checks, inspect the final
-boot and DTBO images, and verify the installer's partition writes. Actual
+boot and DTBO images, and verify the OTA's partition writes. Actual
 fingerprint illumination, touch gestures, temperature reporting, radio and
 display behavior require device testing. Keep logcat, tombstones and pstore logs
 with the source and build records.

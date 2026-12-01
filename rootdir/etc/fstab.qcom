@@ -25,8 +25,7 @@
 # OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
 # IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-# Android fstab for aosp_pe_crux: stock ABL boots PE from boot on the official Crux
-# partitions. aosp_crux (U-Boot) uses fstab.crux_uboot instead.
+# Stock ABL boots PE from boot on the official Crux partitions.
 # The filesystem that contains the filesystem checker binary (typically /system) cannot
 # specify MF_CHECK, and must come before any filesystems that do specify MF_CHECK
 

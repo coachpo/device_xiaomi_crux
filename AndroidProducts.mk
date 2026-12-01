@@ -14,14 +14,9 @@
 # limitations under the License.
 #
 
-PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/aosp_crux.mk \
-    $(LOCAL_DIR)/aosp_pe_crux.mk
+PRODUCT_MAKEFILES := $(LOCAL_DIR)/aosp_crux.mk
 
 COMMON_LUNCH_CHOICES := \
     aosp_crux-user \
     aosp_crux-userdebug \
-    aosp_crux-eng \
-    aosp_pe_crux-user \
-    aosp_pe_crux-userdebug \
-    aosp_pe_crux-eng
+    aosp_crux-eng
