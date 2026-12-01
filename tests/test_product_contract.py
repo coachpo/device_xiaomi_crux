@@ -11,7 +11,10 @@ import unittest
 
 DEVICE = Path(__file__).resolve().parents[1]
 ANDROID = DEVICE.parents[2]
-PRODUCTS = ("aosp_crux",)
+PRODUCTS = ("aosp_crux", "aosp_pe_crux")
+# aosp_crux boots through U-Boot on the pe* partitions; aosp_pe_crux is booted by
+# stock ABL from the official partitions and ships a standard OTA package.
+STOCK_ABL = "aosp_pe_crux"
 VARIANTS = ("user", "userdebug", "eng")
 VARIABLES = (
     "PRODUCT_MAKEFILES", "COMMON_LUNCH_CHOICES", "PRODUCT_NAME", "PRODUCT_DEVICE",
@@ -27,6 +30,7 @@ VARIABLES = (
     "BOARD_VENDORIMAGE_PARTITION_SIZE", "PRODUCT_BUILD_USERDATA_IMAGE",
     "BOARD_USERDATAIMAGE_PARTITION_SIZE", "BOARD_SUPER_PARTITION_SIZE",
     "AB_OTA_UPDATER", "BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS", "BOARD_USES_METADATA_PARTITION",
+    "TARGET_OTA_ASSERT_DEVICE", "TARGET_RELEASETOOLS_EXTENSIONS",
     "TARGET_RECOVERY_FSTAB", "PRODUCT_COPY_FILES", "PRODUCT_PACKAGES",
     "PRODUCT_VENDOR_PROPERTIES", "PRODUCT_SYSTEM_DEFAULT_PROPERTIES",
 )
@@ -106,26 +110,38 @@ class ProductContractTest(unittest.TestCase):
             "TARGET_KERNEL_SOURCE": "kernel/xiaomi/crux-pe-cepheus",
             "TARGET_KERNEL_CONFIG": "crux_defconfig", "BOARD_BOOT_HEADER_VERSION": "1",
             "BOARD_BOOTIMAGE_PARTITION_SIZE": "134217728",
-            "BOARD_RECOVERYIMAGE_PARTITION_SIZE": "67108864",
-            "BOARD_CACHEIMAGE_PARTITION_SIZE": "268435456",
             "BOARD_DTBOIMG_PARTITION_SIZE": "33554432",
             "BOARD_VBMETAIMAGE_PARTITION_SIZE": "131072",
-            "BOARD_SYSTEMIMAGE_PARTITION_SIZE": "3758096384",
-            "BOARD_VENDORIMAGE_PARTITION_SIZE": "1610612736",
             "PRODUCT_BUILD_USERDATA_IMAGE": "false", "BOARD_USERDATAIMAGE_PARTITION_SIZE": "",
             "BOARD_SUPER_PARTITION_SIZE": "", "BOARD_USES_METADATA_PARTITION": "true",
         }
+        # U-Boot FIT containers keep their limits; aosp_pe_crux uses the official GPT.
+        sizes = {
+            "aosp_crux": {"BOARD_RECOVERYIMAGE_PARTITION_SIZE": "67108864",
+                          "BOARD_CACHEIMAGE_PARTITION_SIZE": "268435456",
+                          "BOARD_SYSTEMIMAGE_PARTITION_SIZE": "3758096384",
+                          "BOARD_VENDORIMAGE_PARTITION_SIZE": "1610612736"},
+            "aosp_pe_crux": {"BOARD_RECOVERYIMAGE_PARTITION_SIZE": "134217728",
+                        "BOARD_CACHEIMAGE_PARTITION_SIZE": "402653184",
+                        "BOARD_SYSTEMIMAGE_PARTITION_SIZE": "4831838208",
+                        "BOARD_VENDORIMAGE_PARTITION_SIZE": "2147483648"},
+        }
         for (product, variant), values in self.contracts.items():
             with self.subTest(product=product, variant=variant):
-                for key, expected in common.items():
+                for key, expected in {**common, **sizes[product]}.items():
                     self.assertEqual(values[key], expected, key)
                 self.assertEqual(values["PRODUCT_NAME"], product)
                 self.assertIn("--header_version 1", values["BOARD_MKBOOTIMG_ARGS"])
                 self.assertIn("--flags 3", values["BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS"])
                 self.assertNotEqual(values["AB_OTA_UPDATER"], "true")
-                self.assertEqual(values["PRODUCT_MAKEFILES"].split(), [f"device/xiaomi/crux/{product}.mk"])
+                self.assertEqual(values["PRODUCT_MAKEFILES"].split(),
+                                 [f"device/xiaomi/crux/{name}.mk" for name in PRODUCTS])
                 self.assertEqual(values["COMMON_LUNCH_CHOICES"].split(),
-                                 [f"{product}-{name}" for name in VARIANTS])
+                                 [f"{name}-{kind}" for name in PRODUCTS for kind in VARIANTS])
+                stock_abl = product == STOCK_ABL
+                self.assertEqual(values["TARGET_OTA_ASSERT_DEVICE"], "crux" if stock_abl else "")
+                self.assertEqual(values["TARGET_RELEASETOOLS_EXTENSIONS"],
+                                 "device/xiaomi/crux" if stock_abl else "")
 
     def test_recovery_image_contract(self):
         for (product, variant), values in self.contracts.items():
@@ -138,7 +154,8 @@ class ProductContractTest(unittest.TestCase):
                                  "out/target/product/crux/obj/DTBO_OBJ/arch/arm64/boot/dtbo.img")
                 self.assertEqual(values["TARGET_KERNEL_DTBO"], "dtbo.img")
                 # The vendor Recovery updater would rewrite the physical Recovery
-                # partition, which holds the U-Boot Recovery container.
+                # partition: the U-Boot Recovery container (aosp_crux) or the
+                # standalone TWRP (aosp_pe_crux).
                 self.assertNotIn("applypatch", values["PRODUCT_PACKAGES"].split())
                 self.assertEqual([prop for prop in values["PRODUCT_SYSTEM_DEFAULT_PROPERTIES"].split()
                                   if prop.startswith("persist.sys.recovery_update=")], [])
@@ -146,16 +163,25 @@ class ProductContractTest(unittest.TestCase):
     def test_storage_and_early_adb(self):
         init = ("device/xiaomi/crux/rootdir/etc/init.crux-development-adb.rc:"
                 "system/etc/init/init.crux-development-adb.rc")
-        source = "device/xiaomi/crux/rootdir/etc/fstab.crux_uboot"
-        expected = {f"{source}:vendor/etc/fstab.qcom", f"{source}:root/fstab.qcom",
-                    f"{source}:vendor/etc/fstab.crux_uboot", f"{source}:root/fstab.crux_uboot",
-                    f"{source}:recovery/root/fstab.crux_uboot"}
+        uboot = "device/xiaomi/crux/rootdir/etc/fstab.crux_uboot"
+        official = "device/xiaomi/crux/rootdir/etc/fstab.qcom"
+        expected = {
+            "aosp_crux": (uboot, {f"{uboot}:vendor/etc/fstab.qcom", f"{uboot}:root/fstab.qcom",
+                                  f"{uboot}:vendor/etc/fstab.crux_uboot",
+                                  f"{uboot}:root/fstab.crux_uboot",
+                                  f"{uboot}:recovery/root/fstab.crux_uboot"}),
+            # Any fstab.crux_uboot would start the native guard, which waits for
+            # pe* partitions that the official GPT does not have.
+            "aosp_pe_crux": (official, {f"{official}:vendor/etc/fstab.qcom",
+                                   f"{official}:root/fstab.qcom"}),
+        }
         for (product, variant), values in self.contracts.items():
             with self.subTest(product=product, variant=variant):
+                source, fstabs = expected[product]
                 copies = values["PRODUCT_COPY_FILES"].split()
-                self.assertEqual({copy for copy in copies if "/fstab." in copy}, expected)
+                self.assertEqual({copy for copy in copies if "/fstab." in copy}, fstabs)
                 self.assertEqual(values["TARGET_RECOVERY_FSTAB"], source)
-                development = variant in ("userdebug", "eng")
+                development = product != STOCK_ABL and variant in ("userdebug", "eng")
                 self.assertEqual("adbd_crux" in values["PRODUCT_PACKAGES"].split(), development)
                 self.assertEqual(init in copies, development)
                 self.assertEqual([prop for prop in values["PRODUCT_VENDOR_PROPERTIES"].split()
@@ -174,7 +200,12 @@ class ProductContractTest(unittest.TestCase):
                        "androidboot.fstab_suffix=crux_uboot", "kpti=off"}
         for (product, variant), values in self.contracts.items():
             with self.subTest(product=product, variant=variant):
-                self.assertTrue(common | development <= set(values["BOARD_KERNEL_CMDLINE"].split()))
+                cmdline = set(values["BOARD_KERNEL_CMDLINE"].split())
+                self.assertTrue(common <= cmdline)
+                if product == STOCK_ABL:
+                    self.assertFalse(development & cmdline)
+                else:
+                    self.assertTrue(development <= cmdline)
 
     def test_blank_userdata_initialization_contract(self):
         for (product, variant), values in self.contracts.items():
@@ -187,10 +218,11 @@ class ProductContractTest(unittest.TestCase):
         for (product, variant), values in self.contracts.items():
             entries = read_fstab(values["TARGET_RECOVERY_FSTAB"])
             with self.subTest(product=product, variant=variant):
+                prefix = "" if product == STOCK_ABL else "pe"
                 for mount, partition in (("/system", "system"), ("/vendor", "vendor"),
                                          ("/metadata", "metadata"), ("/data", "userdata")):
                     source, kind, options, flags = entries[mount]
-                    self.assertEqual(source.rsplit("/", 1)[-1], "pe" + partition)
+                    self.assertEqual(source.rsplit("/", 1)[-1], prefix + partition)
                     self.assertEqual(kind, "ext4")
                     if mount in ("/system", "/vendor"):
                         self.assertIn("ro", options)
@@ -210,7 +242,14 @@ class ProductContractTest(unittest.TestCase):
                     self.assertEqual(entries[mount][0].rsplit("/", 1)[-1], partition)
                     self.assertIn("ro", entries[mount][2])
                 self.assertEqual(entries["/mnt/vendor/persist"][0].rsplit("/", 1)[-1], "persist")
-                self.assertTrue({"/boot", "/recovery", "/misc", "/cache"}.isdisjoint(entries))
+                if product == STOCK_ABL:
+                    # The OTA writes /boot; reboot recovery needs the shared BCB.
+                    for mount, kind in (("/boot", "emmc"), ("/recovery", "emmc"),
+                                        ("/misc", "emmc"), ("/cache", "ext4")):
+                        self.assertEqual(entries[mount][0].rsplit("/", 1)[-1], mount[1:])
+                        self.assertEqual(entries[mount][1], kind)
+                else:
+                    self.assertTrue({"/boot", "/recovery", "/misc", "/cache"}.isdisjoint(entries))
 
 
 if __name__ == "__main__":

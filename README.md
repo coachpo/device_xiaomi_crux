@@ -6,8 +6,9 @@ blobs are retained intentionally; product identity, hardware-specific inputs and
 kernel interfaces target **Crux**. Device and vendor use `thirteen-plus`; the
 maintained Cepheus-derived Crux kernel uses `thirteen`.
 
-The product boots through the U-Boot development installation and uses the PE
-partitions. See [PORTING.md](PORTING.md) for the port references.
+Two products share this tree: `aosp_crux` boots through the U-Boot development
+installation on the PE partitions, and `aosp_pe_crux` is booted by stock ABL from
+the official partitions. See [PORTING.md](PORTING.md) for the port references.
 
 ## Source layout
 
@@ -35,6 +36,19 @@ the system/vendor image limits are 3.5 GiB/1.5 GiB. The ROM never carries the
 vendor Recovery updater: the physical Recovery partition holds the U-Boot
 Recovery container.
 
+`aosp_pe_crux` inherits `aosp_crux` on the official partitions. Stock ABL loads
+its `boot.img` from `boot` and applies the Crux overlay from the kernel's
+`dtbo.img` in `dtbo`. `rootdir/etc/fstab.qcom` mounts `system`, `vendor`,
+`metadata` and `userdata` and gives Recovery `boot`, `recovery`, `misc` and
+`cache`. The product carries no `fstab.crux_uboot` (that name starts the native
+storage guard, which waits for `pe*` partitions), no U-Boot development command
+line and no early development ADB. Recovery and cache use the official
+128 MiB/384 MiB, system and vendor 4.5 GiB/2 GiB. A standalone TWRP occupies
+`recovery`, so this ROM never carries the vendor Recovery updater either. Its
+non-A/B OTA package asserts `ro.product.device=crux`, writes `system`, `vendor`
+and `boot`, and through `releasetools.py` also `dtbo` and `vbmeta`; it never
+carries firmware.
+
 ## Dependencies and build
 
 Use a Linux build host with a case-sensitive filesystem and the Android 13 build
@@ -59,7 +73,10 @@ m bootimage recoveryimage systemimage vendorimage
 ```
 
 `aosp_crux-user` and `aosp_crux-eng` are also declared. The images are U-Boot
-menu inputs; they are packaged and installed outside this tree. Record the
+menu inputs; they are packaged and installed outside this tree.
+
+For the stock-ABL product, `lunch aosp_pe_crux-userdebug` (or `-user`, `-eng`)
+and `m otapackage` build its target-files and the OTA package. Record the
 selected lunch target, the platform manifest and exact revisions:
 
 ```sh

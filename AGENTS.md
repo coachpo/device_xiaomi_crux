@@ -10,8 +10,9 @@
   Cepheus upstream is the immutable reference `f4048f154b512cf9a8b38579956834514af9626e`.
   Preserve accepted Image/symbol pairing and later functional candidate changes.
 - U-Boot source and cache/FIT installation belong to the Mac workspace
-  `crux-uboot/` and `crux-pe13-distributed/local/`, not this device checkout. Development ROM and PE Recovery
-  load through the maintained U-Boot menu. Every debug kernel handoff must
+  `crux-uboot/` and `crux-pe13-distributed/local/`, not this device checkout. `aosp_crux` ROM and PE Recovery
+  load through the maintained U-Boot menu; stock ABL boots `aosp_pe_crux` from
+  `boot` (see the workspace guide for that route). Every U-Boot debug kernel handoff must
   arm and check the watchdog; use the
   workspace watchdog guide (the Obsidian Crux note **Crux 内核调试 watchdog 流程**).
 - For the two build paths and their evidence, see the
@@ -24,6 +25,12 @@
   distinguish host verification, FIT readback and Recovery boot.
 
 ## PE and MIUI storage separation
+
+These rules cover `aosp_crux` on the U-Boot route. `aosp_pe_crux` uses the official
+partitions through `rootdir/etc/fstab.qcom`, including Recovery's `boot`,
+`recovery`, `misc` and `cache`; it must carry no `fstab.crux_uboot` alias, no
+`fstab_suffix=crux_uboot` and no vendor Recovery updater (`applypatch`), since
+`recovery` holds a standalone TWRP. `tests/test_product_contract.py` checks both.
 
 - `rootdir/etc/fstab.crux_uboot` is canonical for `aosp_crux`. Its Android volumes
   are `pesystem`, `pevendor`, `pemetadata`, and `peuserdata`. Preserve the same
